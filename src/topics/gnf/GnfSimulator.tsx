@@ -1,0 +1,118 @@
+import { useMemo, useState } from 'react';
+import { SimulatorWorkspaceLayout } from '../../shared/workspace/SimulatorWorkspaceLayout';
+import { StepControls } from '../../shared/workspace/StepControls';
+import { useStepPlayer } from '../../shared/workspace/useStepPlayer';
+import { Notice } from '../../shared/ui/Notice';
+import { convertToGnf, formatCfgRules, GNF_PRESETS } from './engine';
+
+export function GnfSimulator() {
+  const [text, setText] = useState(GNF_PRESETS[2].text);
+  const res = useMemo(() => convertToGnf(text), [text]);
+  const player = useStepPlayer(res.steps.length, 900);
+  const activeStep = res.steps[player.step];
+
+  return (
+    <SimulatorWorkspaceLayout
+      visualization={
+        <div className="space-y-4">
+          {!res.valid ? (
+            <Notice tone="warn" title="Cannot convert">{res.error}</Notice>
+          ) : activeStep ? (
+            <>
+              <div className="flex flex-wrap gap-2">
+                {res.steps.map((s, idx) => (
+                  <button
+                    key={s.title}
+                    type="button"
+                    onClick={() => player.setStep(idx)}
+                    className={`chip ${idx === player.step ? '!border-volt-400 !bg-volt-500/20 !text-white' : ''}`}
+                  >
+                    {idx + 1}. {s.title.replace(/^Step \d+:\s*/, '')}
+                  </button>
+                ))}
+              </div>
+              <div className="rounded-lg border border-ink-600/70 bg-ink-900/70 p-4 font-mono text-sm leading-relaxed text-mist-100">
+                {formatCfgRules(activeStep.rules).map((line) => (
+                  <div key={line}>{line}</div>
+                ))}
+              </div>
+            </>
+          ) : null}
+        </div>
+      }
+      config={
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="gnf-preset" className="mb-1 block text-xs text-mist-400">Examples from Endsem notes</label>
+            <select
+              id="gnf-preset"
+              value={GNF_PRESETS.find((p) => p.text === text)?.id ?? ''}
+              onChange={(e) => {
+                const found = GNF_PRESETS.find((p) => p.id === e.target.value);
+                if (found) {
+                  setText(found.text);
+                  player.reset();
+                }
+              }}
+              className="w-full rounded-lg border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-mist-100"
+            >
+              <option value="" disabled>Custom CFG</option>
+              {GNF_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="gnf-cfg" className="mb-1 block text-xs text-mist-400">CFG productions</label>
+            <textarea
+              id="gnf-cfg"
+              rows={6}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                player.reset();
+              }}
+              className="w-full rounded-lg border border-ink-500 bg-ink-900 px-3 py-2 font-mono text-sm text-mist-100"
+            />
+          </div>
+        </div>
+      }
+      controls={
+        <StepControls
+          step={player.step}
+          totalSteps={res.steps.length}
+          playing={player.playing}
+          onStepChange={player.setStep}
+          onTogglePlay={player.togglePlay}
+          onReset={player.reset}
+          speedMs={player.speedMs}
+          onSpeedChange={player.setSpeedMs}
+        />
+      }
+      explanation={
+        activeStep ? (
+          <div className="space-y-1 text-sm">
+            <p className="font-medium text-mist-100">{activeStep.title}</p>
+            <p className="text-mist-300">{activeStep.description}</p>
+          </div>
+        ) : (
+          <p className="text-sm text-mist-400">Fix the grammar to run GNF conversion.</p>
+        )
+      }
+      result={
+        res.valid ? (
+          <div className="space-y-2">
+            <p className="text-xs text-mist-400">Equivalent 3-state PDA transitions (from GNF)</p>
+            <div className="max-h-56 overflow-y-auto rounded-lg bg-ink-900/70 p-3 font-mono text-xs leading-relaxed text-mist-200">
+              {res.pdaTransitions.map((t) => (
+                <div key={t}>{t}</div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-mist-400">PDA transitions appear once GNF succeeds.</p>
+        )
+      }
+    />
+  );
+}

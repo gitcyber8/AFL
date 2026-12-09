@@ -1,38 +1,55 @@
+
+
+import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getTopic } from '../topics';
-import { Notice } from '../shared/ui/Notice';
-import { SimulatorWorkspaceLayout } from '../shared/workspace/SimulatorWorkspaceLayout';
+import { DfaSimulator } from '../topics/dfa/DfaSimulator';
+import { RegexSimulator } from '../topics/regular-expressions/RegexSimulator';
+import { RegularLanguagesSimulator } from '../topics/regular-languages/RegularLanguagesSimulator';
+import { ClosureRegularSimulator } from '../topics/closure-regular/ClosureRegularSimulator';
+import { PdaSimulator } from '../topics/pda/PdaSimulator';
+import { GnfSimulator } from '../topics/gnf/GnfSimulator';
+import { CnfSimulator } from '../topics/cnf/CnfSimulator';
+import { ClosureCflSimulator } from '../topics/closure-cfl/ClosureCflSimulator';
+import { PumpingCflSimulator } from '../topics/pumping-cfl/PumpingCflSimulator';
+import { TmSimulator } from '../topics/turing-machine/TmSimulator';
 import { NotFound } from './NotFound';
+
+const SIMULATORS: Record<string, () => ReactNode> = {
+  dfa: () => <DfaSimulator />,
+  'regular-expressions': () => <RegexSimulator />,
+  'regular-languages': () => <RegularLanguagesSimulator />,
+  'closure-regular': () => <ClosureRegularSimulator />,
+  pda: () => <PdaSimulator />,
+  gnf: () => <GnfSimulator />,
+  cnf: () => <CnfSimulator />,
+  'closure-cfl': () => <ClosureCflSimulator />,
+  'pumping-cfl': () => <PumpingCflSimulator />,
+  'turing-machine': () => <TmSimulator />,
+};
 
 export function SimulatorPage() {
   const { topicId } = useParams();
   const topic = getTopic(topicId);
-  if (!topic) return <NotFound />;
+  const renderSim = topicId ? SIMULATORS[topicId] : undefined;
 
-  const muted = 'text-sm leading-relaxed text-mist-300';
+  if (!topic || !renderSim) return <NotFound />;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold sm:text-3xl">{topic.name} simulator</h1>
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="chip">{topic.difficulty}</span>
+            {!topic.inNotes && (
+              <span className="chip border-amber-400/50 text-amber-200">Not in your notes</span>
+            )}
+          </div>
+          <h1 className="mt-2 text-2xl font-bold sm:text-3xl">{topic.name} simulator</h1>
+        </div>
         <Link to={`/learn/${topic.id}`} className="btn-ghost">Back to topic</Link>
       </div>
-      <SimulatorWorkspaceLayout
-        visualization={
-          <div className="space-y-3">
-            <Notice title="No simulator loaded">
-              The {topic.name} simulator is scheduled for build phase {topic.phase}.
-            </Notice>
-            <p className={muted}>Planned for this panel:</p>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-mist-200 marker:text-iris-400">
-              {topic.demos.map((d) => <li key={d}>{d}</li>)}
-            </ul>
-          </div>
-        }
-        config={<p className={muted}>Input strings and machine settings will appear here once the engine exists.</p>}
-        controls={<p className={muted}>Step, run and reset controls will appear with the simulator.</p>}
-        explanation={<p className={muted}>Each step will be explained in the notation of your notes.</p>}
-        result={<p className={muted}>No run yet. Accepted or rejected results will be shown only after an actual computation.</p>}
-      />
+      {renderSim()}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+
+
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getTopic, type TopicMeta } from '../topics';
@@ -115,12 +117,14 @@ export function TopicWorkspace() {
       </SectionCard>
 
       <SectionCard topic={topic} id="simulator">
-        <Pending topic={topic} what="The simulator" />
+        <Notice title="Interactive simulator ready">
+          Run inputs step by step, inspect configurations, and explore the interactive workspace for {topic.name}.
+        </Notice>
         <div>
-          <h3 className="mb-2 font-medium">Planned demonstrations</h3>
+          <h3 className="mb-2 font-medium">Included tools</h3>
           <Bullets items={topic.demos} />
         </div>
-        <Link to={`/simulator/${topic.id}`} className="btn-primary">Open the simulator workspace</Link>
+        <Link to={`/simulator/${topic.id}`} className="btn-primary">Launch interactive simulator</Link>
       </SectionCard>
 
       <SectionCard topic={topic} id="examples">
