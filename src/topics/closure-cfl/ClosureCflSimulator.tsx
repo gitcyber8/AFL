@@ -3,6 +3,12 @@ import { SimulatorWorkspaceLayout } from '../../shared/workspace/SimulatorWorksp
 import { StepControls } from '../../shared/workspace/StepControls';
 import { useStepPlayer } from '../../shared/workspace/useStepPlayer';
 import { Notice } from '../../shared/ui/Notice';
+import { GuidedLearnBar } from '../../shared/workspace/GuidedLearnBar';
+import {
+  CFL_CLOSURE_EXAMPLES,
+  generateRandomCflClosureQuestion,
+  parseCflClosureQuestion,
+} from '../../shared/workspace/otherLearnEngine';
 import {
   CFL_DEFAULT_G1,
   CFL_DEFAULT_G2,
@@ -11,7 +17,7 @@ import {
   type CflOp,
 } from './engine';
 
-type Tab = 'combinator' | 'counterexample';
+type Tab = 'combinator' | 'counterexample' | 'learn';
 
 export function ClosureCflSimulator() {
   const [tab, setTab] = useState<Tab>('combinator');
@@ -19,11 +25,21 @@ export function ClosureCflSimulator() {
   const [g2, setG2] = useState(CFL_DEFAULT_G2);
   const [op, setOp] = useState<CflOp>('union');
   const [ceInput, setCeInput] = useState('aabbcc');
+  const [learnQuestion, setLearnQuestion] = useState(CFL_CLOSURE_EXAMPLES[0]);
 
   const combined = useMemo(() => combineCfls(g1, g2, op), [g1, g2, op]);
   const ce = useMemo(() => checkIntersectionCounterexample(ceInput), [ceInput]);
+  const learnPlan = useMemo(() => parseCflClosureQuestion(learnQuestion), [learnQuestion]);
 
-  const player = useStepPlayer(tab === 'combinator' ? Math.max(1, combined.samples.length) : 1);
+  const totalSteps =
+    tab === 'combinator'
+      ? Math.max(1, combined.samples.length)
+      : tab === 'learn'
+        ? learnPlan.steps.length
+        : 1;
+  const player = useStepPlayer(totalSteps, 1000);
+  const safeStep = Math.min(player.step, Math.max(0, totalSteps - 1));
+  const activeLearn = tab === 'learn' ? learnPlan.steps[safeStep] : undefined;
 
   return (
     <SimulatorWorkspaceLayout
@@ -33,26 +49,36 @@ export function ClosureCflSimulator() {
             <button
               type="button"
               className={tab === 'combinator' ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'}
-              onClick={() => {
-                setTab('combinator');
-                player.reset();
-              }}
+              onClick={() => { setTab('combinator'); player.reset(); }}
             >
               Grammar combinator (closed)
             </button>
             <button
               type="button"
               className={tab === 'counterexample' ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'}
-              onClick={() => {
-                setTab('counterexample');
-                player.reset();
-              }}
+              onClick={() => { setTab('counterexample'); player.reset(); }}
             >
               Intersection counterexample (not closed)
             </button>
+            <button
+              type="button"
+              className={tab === 'learn' ? 'btn-primary !py-1.5' : 'btn-ghost !py-1.5'}
+              onClick={() => { setTab('learn'); player.reset(); }}
+            >
+              Learn: Crack &amp; Build (Animated)
+            </button>
           </div>
 
-          {tab === 'combinator' ? (
+          {tab === 'learn' && activeLearn ? (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-iris-400/50 bg-iris-500/10 px-3 py-2 text-xs font-semibold text-iris-400">
+                {activeLearn.title}
+              </div>
+              <div className="rounded-lg border border-ink-600/70 bg-ink-900/70 p-4 font-mono text-sm leading-relaxed text-mist-100">
+                {activeLearn.lines.map((line: string) => <div key={line}>{line}</div>)}
+              </div>
+            </div>
+          ) : tab === 'combinator' ? (
             !combined.valid ? (
               <Notice tone="warn" title="Grammar error">{combined.error}</Notice>
             ) : (
@@ -61,9 +87,7 @@ export function ClosureCflSimulator() {
                   The default G₂ uses S → aSa | bSb | λ (even palindromes), correcting the PDF rule that also produced odd palindromes.
                 </Notice>
                 <div className="rounded-lg border border-ink-600/70 bg-ink-900/70 p-4 font-mono text-sm leading-relaxed text-mist-100">
-                  {combined.formatted.map((line) => (
-                    <div key={line}>{line}</div>
-                  ))}
+                  {combined.formatted.map((line: string) => <div key={line}>{line}</div>)}
                 </div>
               </div>
             )
@@ -91,7 +115,27 @@ export function ClosureCflSimulator() {
         </div>
       }
       config={
-        tab === 'combinator' ? (
+        tab === 'learn' ? (
+          <GuidedLearnBar
+            key={learnQuestion}
+            placeholder="e.g. Union of two CFLs, Concatenation, Kleene Star, Reversal, Intersection counterexample..."
+            examples={CFL_CLOSURE_EXAMPLES}
+            currentQuestion={learnQuestion}
+            onSolveQuestion={(q) => { setLearnQuestion(q); player.reset(); }}
+            onRandomQuestion={() => { setLearnQuestion((p) => generateRandomCflClosureQuestion(p)); player.reset(); }}
+            onLoadToSimulator={() => {
+              if (/intersection|not\s+closed/i.test(learnQuestion)) {
+                setTab('counterexample');
+              } else {
+                setG1(learnPlan.g1);
+                setG2(learnPlan.g2);
+                setOp(learnPlan.op);
+                setTab('combinator');
+              }
+              player.reset();
+            }}
+          />
+        ) : tab === 'combinator' ? (
           <div className="space-y-3">
             <div>
               <p className="mb-1 text-xs text-mist-400">Operation</p>
@@ -100,10 +144,7 @@ export function ClosureCflSimulator() {
                   <button
                     key={o}
                     type="button"
-                    onClick={() => {
-                      setOp(o);
-                      player.reset();
-                    }}
+                    onClick={() => { setOp(o); player.reset(); }}
                     className={`rounded-lg border px-2.5 py-1.5 text-xs capitalize ${
                       op === o ? 'border-volt-400 bg-volt-500/20 text-white' : 'border-ink-600 bg-ink-900 text-mist-300'
                     }`}
@@ -119,10 +160,7 @@ export function ClosureCflSimulator() {
                 id="cfl-g1"
                 rows={3}
                 value={g1}
-                onChange={(e) => {
-                  setG1(e.target.value);
-                  player.reset();
-                }}
+                onChange={(e) => { setG1(e.target.value); player.reset(); }}
                 className="w-full rounded-lg border border-ink-500 bg-ink-900 px-3 py-1.5 font-mono text-xs text-mist-100"
               />
             </div>
@@ -133,10 +171,7 @@ export function ClosureCflSimulator() {
                   id="cfl-g2"
                   rows={3}
                   value={g2}
-                  onChange={(e) => {
-                    setG2(e.target.value);
-                    player.reset();
-                  }}
+                  onChange={(e) => { setG2(e.target.value); player.reset(); }}
                   className="w-full rounded-lg border border-ink-500 bg-ink-900 px-3 py-1.5 font-mono text-xs text-mist-100"
                 />
               </div>
@@ -153,7 +188,7 @@ export function ClosureCflSimulator() {
               className="w-full rounded-lg border border-ink-500 bg-ink-900 px-3 py-2 font-mono text-sm text-mist-100"
             />
             <div className="flex flex-wrap gap-1.5">
-              {['aabbcc', 'aabbc', 'abbcc', 'abc'].map((s) => (
+              {['aabbcc', 'aabbc', 'abbcc', 'abc'].map((s: string) => (
                 <button key={s} type="button" onClick={() => setCeInput(s)} className="chip font-mono hover:border-volt-400">
                   {s}
                 </button>
@@ -164,8 +199,8 @@ export function ClosureCflSimulator() {
       }
       controls={
         <StepControls
-          step={player.step}
-          totalSteps={tab === 'combinator' ? combined.samples.length : 1}
+          step={safeStep}
+          totalSteps={totalSteps}
           playing={player.playing}
           onStepChange={player.setStep}
           onTogglePlay={player.togglePlay}
@@ -173,7 +208,12 @@ export function ClosureCflSimulator() {
         />
       }
       explanation={
-        tab === 'combinator' ? (
+        tab === 'learn' ? (
+          <div className="space-y-2 text-sm">
+            <p className="text-xs text-volt-400">How to crack: {learnPlan.strategy}</p>
+            {activeLearn && <p className="text-mist-100">{activeLearn.why}</p>}
+          </div>
+        ) : tab === 'combinator' ? (
           <p className="text-sm text-mist-200">{combined.explanation || 'Fix grammar syntax to combine.'}</p>
         ) : (
           <p className="text-sm text-mist-200">
@@ -182,15 +222,16 @@ export function ClosureCflSimulator() {
         )
       }
       result={
-        tab === 'combinator' ? (
+        tab === 'learn' ? (
+          <p className="text-xs text-mist-300">
+            Click "Load into Simulator →" to test generated strings or test membership in the counterexample tab!
+          </p>
+        ) : tab === 'combinator' ? (
           <div className="space-y-2">
             <p className="text-xs text-mist-400">Generated sample strings from {combined.startSymbol}</p>
             <div className="flex flex-wrap gap-1.5">
-              {combined.samples.map((s, idx) => (
-                <span
-                  key={s}
-                  className={`chip font-mono ${idx === player.step ? '!border-iris-400 !bg-iris-500/20 !text-white' : ''}`}
-                >
+              {combined.samples.map((s: string, idx: number) => (
+                <span key={s} className={`chip font-mono ${idx === safeStep ? '!border-iris-400 !bg-iris-500/20 !text-white' : ''}`}>
                   {s}
                 </span>
               ))}

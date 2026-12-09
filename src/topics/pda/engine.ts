@@ -1,33 +1,31 @@
 export interface PdaTransition {
   from: string;
-  input: string; // terminal or 'λ'
-  pop: string;   // stack symbol e.g. 'Z0', 'a'
   to: string;
-  push: string[]; // stack symbols with top on LEFT; [] means pop without pushing (λ)
+  input: string;
+  pop: string;
+  push: string[];
 }
 
 export interface PdaMachine {
   id: string;
   name: string;
-  note?: string;
   states: string[];
   inputAlphabet: string[];
   stackAlphabet: string[];
   initial: string;
-  stackStart: string;
   accepting: string[];
   acceptanceMode: 'final-z0' | 'empty-stack';
+  note?: string;
   transitions: PdaTransition[];
 }
 
 export interface PdaStep {
   state: string;
-  remainingInput: string;
   stack: string[];
-  ruleApplied: string | null;
-  activeEdge: { from: string; to: string } | null;
+  remainingInput: string;
   idString: string;
   explanation: string;
+  activeEdge?: { from: string; to: string };
 }
 
 export interface PdaRunResult {
@@ -36,242 +34,230 @@ export interface PdaRunResult {
   steps: PdaStep[];
 }
 
+export function formatRule(t: PdaTransition): string {
+  const pushText = t.push.length > 0 ? t.push.join('') : 'λ';
+  return `δ(${t.from}, ${t.input || 'λ'}, ${t.pop}) = (${t.to}, ${pushText})`;
+}
+
 export const PDA_PRESETS: { machine: PdaMachine; sample: string }[] = [
   {
     sample: 'aabb',
     machine: {
-      id: 'anbn',
-      name: 'aⁿbⁿ (n ≥ 1)',
+      id: 'pda-anbn',
+      name: 'L = { aⁿbⁿ | n ≥ 1 }',
       states: ['q0', 'q1', 'qf'],
       inputAlphabet: ['a', 'b'],
       stackAlphabet: ['a', 'Z0'],
       initial: 'q0',
-      stackStart: 'Z0',
       accepting: ['qf'],
       acceptanceMode: 'final-z0',
       transitions: [
-        { from: 'q0', input: 'a', pop: 'Z0', to: 'q0', push: ['a', 'Z0'] },
-        { from: 'q0', input: 'a', pop: 'a', to: 'q0', push: ['a', 'a'] },
-        { from: 'q0', input: 'b', pop: 'a', to: 'q1', push: [] },
-        { from: 'q1', input: 'b', pop: 'a', to: 'q1', push: [] },
-        { from: 'q1', input: 'λ', pop: 'Z0', to: 'qf', push: ['Z0'] },
-      ],
-    },
-  },
-  {
-    sample: 'abab',
-    machine: {
-      id: 'wrong-merge',
-      name: 'Deliberately wrong merge (aⁿbⁿ bug)',
-      note: 'Merging q0 and q1 wrongly accepts "abab"! Compare with the valid 3-state PDA.',
-      states: ['q0', 'qf'],
-      inputAlphabet: ['a', 'b'],
-      stackAlphabet: ['a', 'Z0'],
-      initial: 'q0',
-      stackStart: 'Z0',
-      accepting: ['qf'],
-      acceptanceMode: 'final-z0',
-      transitions: [
-        { from: 'q0', input: 'a', pop: 'Z0', to: 'q0', push: ['a', 'Z0'] },
-        { from: 'q0', input: 'a', pop: 'a', to: 'q0', push: ['a', 'a'] },
-        { from: 'q0', input: 'b', pop: 'a', to: 'q0', push: [] },
-        { from: 'q0', input: 'λ', pop: 'Z0', to: 'qf', push: ['Z0'] },
-      ],
-    },
-  },
-  {
-    sample: 'aabbbb',
-    machine: {
-      id: 'anb2n',
-      name: 'aⁿb²ⁿ (n ≥ 1)',
-      states: ['q0', 'q1', 'qf'],
-      inputAlphabet: ['a', 'b'],
-      stackAlphabet: ['a', 'Z0'],
-      initial: 'q0',
-      stackStart: 'Z0',
-      accepting: ['qf'],
-      acceptanceMode: 'final-z0',
-      transitions: [
-        { from: 'q0', input: 'a', pop: 'Z0', to: 'q0', push: ['a', 'a', 'Z0'] },
-        { from: 'q0', input: 'a', pop: 'a', to: 'q0', push: ['a', 'a', 'a'] },
-        { from: 'q0', input: 'b', pop: 'a', to: 'q1', push: [] },
-        { from: 'q1', input: 'b', pop: 'a', to: 'q1', push: [] },
-        { from: 'q1', input: 'λ', pop: 'Z0', to: 'qf', push: ['Z0'] },
+        { from: 'q0', to: 'q0', input: 'a', pop: 'Z0', push: ['a', 'Z0'] },
+        { from: 'q0', to: 'q0', input: 'a', pop: 'a', push: ['a', 'a'] },
+        { from: 'q0', to: 'q1', input: 'b', pop: 'a', push: [] },
+        { from: 'q1', to: 'q1', input: 'b', pop: 'a', push: [] },
+        { from: 'q1', to: 'qf', input: 'λ', pop: 'Z0', push: ['Z0'] },
       ],
     },
   },
   {
     sample: 'abcba',
     machine: {
-      id: 'wcwr',
-      name: 'wcwᴿ (w ∈ {a, b}*)',
+      id: 'pda-wcwr',
+      name: 'L = { w c wᴿ | w ∈ {a,b}* }',
       states: ['q0', 'q1', 'qf'],
       inputAlphabet: ['a', 'b', 'c'],
       stackAlphabet: ['a', 'b', 'Z0'],
       initial: 'q0',
-      stackStart: 'Z0',
       accepting: ['qf'],
       acceptanceMode: 'final-z0',
       transitions: [
-        { from: 'q0', input: 'a', pop: 'Z0', to: 'q0', push: ['a', 'Z0'] },
-        { from: 'q0', input: 'b', pop: 'Z0', to: 'q0', push: ['b', 'Z0'] },
-        { from: 'q0', input: 'a', pop: 'a', to: 'q0', push: ['a', 'a'] },
-        { from: 'q0', input: 'b', pop: 'a', to: 'q0', push: ['b', 'a'] },
-        { from: 'q0', input: 'a', pop: 'b', to: 'q0', push: ['a', 'b'] },
-        { from: 'q0', input: 'b', pop: 'b', to: 'q0', push: ['b', 'b'] },
-        { from: 'q0', input: 'c', pop: 'Z0', to: 'q1', push: ['Z0'] },
-        { from: 'q0', input: 'c', pop: 'a', to: 'q1', push: ['a'] },
-        { from: 'q0', input: 'c', pop: 'b', to: 'q1', push: ['b'] },
-        { from: 'q1', input: 'a', pop: 'a', to: 'q1', push: [] },
-        { from: 'q1', input: 'b', pop: 'b', to: 'q1', push: [] },
-        { from: 'q1', input: 'λ', pop: 'Z0', to: 'qf', push: ['Z0'] },
+        { from: 'q0', to: 'q0', input: 'a', pop: 'Z0', push: ['a', 'Z0'] },
+        { from: 'q0', to: 'q0', input: 'b', pop: 'Z0', push: ['b', 'Z0'] },
+        { from: 'q0', to: 'q0', input: 'a', pop: 'a', push: ['a', 'a'] },
+        { from: 'q0', to: 'q0', input: 'a', pop: 'b', push: ['a', 'b'] },
+        { from: 'q0', to: 'q0', input: 'b', pop: 'a', push: ['b', 'a'] },
+        { from: 'q0', to: 'q0', input: 'b', pop: 'b', push: ['b', 'b'] },
+        { from: 'q0', to: 'q1', input: 'c', pop: 'Z0', push: ['Z0'] },
+        { from: 'q0', to: 'q1', input: 'c', pop: 'a', push: ['a'] },
+        { from: 'q0', to: 'q1', input: 'c', pop: 'b', push: ['b'] },
+        { from: 'q1', to: 'q1', input: 'a', pop: 'a', push: [] },
+        { from: 'q1', to: 'q1', input: 'b', pop: 'b', push: [] },
+        { from: 'q1', to: 'qf', input: 'λ', pop: 'Z0', push: ['Z0'] },
       ],
     },
   },
   {
     sample: 'abba',
     machine: {
-      id: 'wwr',
-      name: 'wwᴿ (NPDA even palindrome)',
+      id: 'pda-wwr',
+      name: 'L = { w wᴿ | w ∈ {a,b}* } (NPDA)',
       states: ['q0', 'q1', 'qf'],
       inputAlphabet: ['a', 'b'],
       stackAlphabet: ['a', 'b', 'Z0'],
       initial: 'q0',
-      stackStart: 'Z0',
       accepting: ['qf'],
       acceptanceMode: 'final-z0',
+      note: 'Non-deterministic PDA: uses λ-transitions to guess the midpoint.',
       transitions: [
-        { from: 'q0', input: 'a', pop: 'Z0', to: 'q0', push: ['a', 'Z0'] },
-        { from: 'q0', input: 'b', pop: 'Z0', to: 'q0', push: ['b', 'Z0'] },
-        { from: 'q0', input: 'a', pop: 'a', to: 'q0', push: ['a', 'a'] },
-        { from: 'q0', input: 'b', pop: 'a', to: 'q0', push: ['b', 'a'] },
-        { from: 'q0', input: 'a', pop: 'b', to: 'q0', push: ['a', 'b'] },
-        { from: 'q0', input: 'b', pop: 'b', to: 'q0', push: ['b', 'b'] },
-        { from: 'q0', input: 'λ', pop: 'Z0', to: 'q1', push: ['Z0'] },
-        { from: 'q0', input: 'λ', pop: 'a', to: 'q1', push: ['a'] },
-        { from: 'q0', input: 'λ', pop: 'b', to: 'q1', push: ['b'] },
-        { from: 'q1', input: 'a', pop: 'a', to: 'q1', push: [] },
-        { from: 'q1', input: 'b', pop: 'b', to: 'q1', push: [] },
-        { from: 'q1', input: 'λ', pop: 'Z0', to: 'qf', push: ['Z0'] },
-      ],
-    },
-  },
-  {
-    sample: 'baba',
-    machine: {
-      id: 'na-eq-nb',
-      name: 'na(w) = nb(w)',
-      states: ['q0', 'qf'],
-      inputAlphabet: ['a', 'b'],
-      stackAlphabet: ['a', 'b', 'Z0'],
-      initial: 'q0',
-      stackStart: 'Z0',
-      accepting: ['qf'],
-      acceptanceMode: 'final-z0',
-      transitions: [
-        { from: 'q0', input: 'a', pop: 'Z0', to: 'q0', push: ['a', 'Z0'] },
-        { from: 'q0', input: 'a', pop: 'a', to: 'q0', push: ['a', 'a'] },
-        { from: 'q0', input: 'a', pop: 'b', to: 'q0', push: [] },
-        { from: 'q0', input: 'b', pop: 'Z0', to: 'q0', push: ['b', 'Z0'] },
-        { from: 'q0', input: 'b', pop: 'b', to: 'q0', push: ['b', 'b'] },
-        { from: 'q0', input: 'b', pop: 'a', to: 'q0', push: [] },
-        { from: 'q0', input: 'λ', pop: 'Z0', to: 'qf', push: ['Z0'] },
+        { from: 'q0', to: 'q0', input: 'a', pop: 'Z0', push: ['a', 'Z0'] },
+        { from: 'q0', to: 'q0', input: 'b', pop: 'Z0', push: ['b', 'Z0'] },
+        { from: 'q0', to: 'q0', input: 'a', pop: 'a', push: ['a', 'a'] },
+        { from: 'q0', to: 'q0', input: 'a', pop: 'b', push: ['a', 'b'] },
+        { from: 'q0', to: 'q0', input: 'b', pop: 'a', push: ['b', 'a'] },
+        { from: 'q0', to: 'q0', input: 'b', pop: 'b', push: ['b', 'b'] },
+        { from: 'q0', to: 'q1', input: 'λ', pop: 'Z0', push: ['Z0'] },
+        { from: 'q0', to: 'q1', input: 'λ', pop: 'a', push: ['a'] },
+        { from: 'q0', to: 'q1', input: 'λ', pop: 'b', push: ['b'] },
+        { from: 'q1', to: 'q1', input: 'a', pop: 'a', push: [] },
+        { from: 'q1', to: 'q1', input: 'b', pop: 'b', push: [] },
+        { from: 'q1', to: 'qf', input: 'λ', pop: 'Z0', push: ['Z0'] },
       ],
     },
   },
 ];
 
-export function formatRule(t: PdaTransition): string {
-  const pushStr = t.push.length === 0 ? 'λ' : t.push.join('');
-  return `δ(${t.from}, ${t.input}, ${t.pop}) → (${t.to}, ${pushStr})`;
+interface SearchNode {
+  state: string;
+  idx: number;
+  stack: string[];
+  parent: SearchNode | null;
+  rule?: PdaTransition;
+  explanation: string;
 }
 
-export function formatId(state: string, rem: string, stack: string[]): string {
-  return `(${state}, ${rem || 'λ'}, ${stack.length ? stack.join('') : 'λ'})`;
+function makeIdString(state: string, remaining: string, stack: string[]): string {
+  const rem = remaining || 'λ';
+  const stk = stack.length > 0 ? stack.join('') : 'λ';
+  return `(${state}, ${rem}, ${stk})`;
 }
 
-export function runPda(machine: PdaMachine, rawInput: string, maxConfigs = 700): PdaRunResult {
-  const input = rawInput.trim().replace(/[λε]/g, '');
-
-  interface Config {
-    state: string;
-    pos: number;
-    stack: string[];
-    parent: number;
-    rule: PdaTransition | null;
+function isAcceptingConfig(
+  machine: PdaMachine,
+  state: string,
+  idx: number,
+  inputLen: number,
+  stack: string[],
+): boolean {
+  if (idx !== inputLen) return false;
+  if (machine.acceptanceMode === 'empty-stack') {
+    return stack.length === 0;
   }
+  return machine.accepting.includes(state) && stack.length === 1 && stack[0] === 'Z0';
+}
 
-  const isAccepting = (c: Config): boolean => {
-    if (c.pos !== input.length) return false;
-    if (machine.acceptanceMode === 'empty-stack') return c.stack.length === 0;
-    return (
-      machine.accepting.includes(c.state) &&
-      c.stack.length === 1 &&
-      c.stack[0] === machine.stackStart
-    );
+export function runPda(machine: PdaMachine, rawInput: string): PdaRunResult {
+  const input = rawInput.trim() === 'λ' ? '' : rawInput.trim();
+
+  const startNode: SearchNode = {
+    state: machine.initial,
+    idx: 0,
+    stack: ['Z0'],
+    parent: null,
+    explanation: `Start in initial state ${machine.initial} with stack [Z0].`,
   };
 
-  const configs: Config[] = [
-    { state: machine.initial, pos: 0, stack: [machine.stackStart], parent: -1, rule: null },
-  ];
-  const visited = new Set<string>([`${machine.initial}|0|${machine.stackStart}`]);
-
-  let acceptingIdx = -1;
-  let deepestIdx = 0;
-
-  let head = 0;
-  while (head < configs.length && configs.length < maxConfigs) {
-    const cur = configs[head];
-    if (cur.pos > configs[deepestIdx].pos) deepestIdx = head;
-
-    if (isAccepting(cur)) {
-      acceptingIdx = head;
-      break;
-    }
-
-    const top = cur.stack[0];
-    if (top !== undefined) {
-      const nextSym = cur.pos < input.length ? input[cur.pos] : null;
-      for (const t of machine.transitions) {
-        if (t.from !== cur.state || t.pop !== top) continue;
-        if (t.input !== 'λ' && t.input !== nextSym) continue;
-
-        const nextPos = t.input === 'λ' ? cur.pos : cur.pos + 1;
-        const nextStack = [...t.push, ...cur.stack.slice(1)];
-        const key = `${t.to}|${nextPos}|${nextStack.join(',')}`;
-        if (!visited.has(key)) {
-          visited.add(key);
-          configs.push({ state: t.to, pos: nextPos, stack: nextStack, parent: head, rule: t });
-        }
-      }
-    }
-    head++;
-  }
-
-  const chosenIdx = acceptingIdx >= 0 ? acceptingIdx : deepestIdx;
-  const chain: Config[] = [];
-  let ptr = chosenIdx;
-  while (ptr >= 0) {
-    chain.push(configs[ptr]);
-    ptr = configs[ptr].parent;
-  }
-  chain.reverse();
-
-  const steps: PdaStep[] = chain.map((c, idx) => {
-    const rem = input.slice(c.pos);
-    const prev = idx > 0 ? chain[idx - 1] : null;
+  if (isAcceptingConfig(machine, startNode.state, 0, input.length, startNode.stack)) {
     return {
-      state: c.state,
-      remainingInput: rem,
-      stack: c.stack,
-      ruleApplied: c.rule ? formatRule(c.rule) : null,
-      activeEdge: c.rule && prev ? { from: prev.state, to: c.state } : null,
-      idString: formatId(c.state, rem, c.stack),
-      explanation: c.rule
-        ? `Apply ${formatRule(c.rule)} → ${formatId(c.state, rem, c.stack)}`
-        : `Start configuration: ${formatId(c.state, rem, c.stack)}`,
+      input,
+      accepted: true,
+      steps: [
+        {
+          state: startNode.state,
+          stack: startNode.stack,
+          remainingInput: input,
+          idString: makeIdString(startNode.state, input, startNode.stack),
+          explanation: startNode.explanation,
+        },
+      ],
+    };
+  }
+
+  const queue: SearchNode[] = [startNode];
+  const visited = new Set<string>([`${startNode.state}|0|Z0`]);
+  let acceptedNode: SearchNode | null = null;
+  let deepestNode: SearchNode = startNode;
+  let expansions = 0;
+
+  while (queue.length > 0 && expansions < 3000) {
+    const curr = queue.shift()!;
+    expansions++;
+
+    if (curr.idx > deepestNode.idx) {
+      deepestNode = curr;
+    }
+
+    if (curr.stack.length === 0) continue;
+    const top = curr.stack[0];
+
+    for (const t of machine.transitions) {
+      if (t.from !== curr.state || t.pop !== top) continue;
+
+      const isEps = t.input === 'λ' || t.input === 'ε' || t.input === '';
+      let nextIdx = curr.idx;
+      if (!isEps) {
+        if (curr.idx >= input.length || input[curr.idx] !== t.input) continue;
+        nextIdx = curr.idx + 1;
+      }
+
+      const nextStack = [...t.push, ...curr.stack.slice(1)];
+      if (nextStack.length > 40) continue;
+
+      const key = `${t.to}|${nextIdx}|${nextStack.join(',')}`;
+      if (visited.has(key)) continue;
+      visited.add(key);
+
+      const child: SearchNode = {
+        state: t.to,
+        idx: nextIdx,
+        stack: nextStack,
+        parent: curr,
+        rule: t,
+        explanation: `Applied ${formatRule(t)} → stack is now [${nextStack.length ? nextStack.join(', ') : 'λ'}].`,
+      };
+
+      if (isAcceptingConfig(machine, child.state, child.idx, input.length, child.stack)) {
+        acceptedNode = child;
+        break;
+      }
+
+      queue.push(child);
+    }
+
+    if (acceptedNode) break;
+  }
+
+  const target = acceptedNode ?? deepestNode;
+  const chain: SearchNode[] = [];
+  let ptr: SearchNode | null = target;
+  while (ptr) {
+    chain.unshift(ptr);
+    ptr = ptr.parent;
+  }
+
+  const steps: PdaStep[] = chain.map((n: SearchNode) => {
+    const remainingInput = input.slice(n.idx);
+    return {
+      state: n.state,
+      stack: n.stack,
+      remainingInput,
+      idString: makeIdString(n.state, remainingInput, n.stack),
+      explanation: n.explanation,
+      activeEdge: n.rule ? { from: n.rule.from, to: n.rule.to } : undefined,
     };
   });
 
-  return { input, accepted: acceptingIdx >= 0, steps };
+  if (!acceptedNode && steps.length > 0) {
+    const last = steps[steps.length - 1];
+    steps[steps.length - 1] = {
+      ...last,
+      explanation: `${last.explanation} No accepting branch reached — halted/rejected.`,
+    };
+  }
+
+  return {
+    input,
+    accepted: Boolean(acceptedNode),
+    steps,
+  };
 }
