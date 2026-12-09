@@ -1,0 +1,40 @@
+import type { TopicMeta } from '../types';
+
+export const regularExpressions: TopicMeta = {
+  id: 'regular-expressions',
+  name: 'Regular Expressions',
+  short: 'Describe regular languages with +, · and *, then convert between expressions, automata and grammars.',
+  difficulty: 'Intermediate',
+  phase: 2,
+  inNotes: true,
+  sources: ['Midsem L2.1–2.7 (≈pp.57–88)', 'Endsem p.10 (RE to RG), p.12 (RG to RE)'],
+  subtopics: [
+    'Primitive regular expressions φ, λ and a ∈ Σ',
+    'Operators + (union), · (concatenation), * (star closure)',
+    'Language associated with an expression',
+    'Twelve important identities of regular expressions',
+    'Writing expressions for given languages',
+    'Proving identities algebraically',
+    'RE to NFA, RE to DFA (via λ-NFA)',
+    'FA to RE by state elimination (generalized transition graph)',
+    'RE to RG and RG to RE through an FA',
+  ],
+  examples: [
+    'L(a·b + c); r = (a+b)*a; (aa)^m (bb)^n b',
+    'About thirty "write the RE" problems, e.g. |w| ≥ 2, starts and ends with different symbols, 3rd symbol from the left is a',
+    'RE to NFA examples; RE to DFA example',
+    'State elimination: removing P and Q; DFA for "not containing abc" to RE',
+    'na(w) odd and nb(w) odd to RE',
+    'Endsem: aa*(ab+a)*, (aab*ab)*',
+  ],
+  demos: ['RE tester with accepted/rejected strings', 'RE to NFA builder', 'State-elimination stepper', 'Identity checker (bounded testing, not proof)'],
+  practiceTypes: ['Write an RE', 'Multiple choice on identities', 'True/false', 'Convert RE to NFA or FA to RE', 'Identify the language'],
+  definitions: [
+    { term: 'Primitive expressions', text: 'φ, λ and every a ∈ Σ are regular expressions; r1+r2, r1·r2, r1* and (r1) are regular expressions when r1, r2 are.' },
+    { term: 'Union', latex: String.raw`L(r_1+r_2)=L(r_1)\cup L(r_2)`, text: 'Alternation of two expressions.' },
+    { term: 'Concatenation', latex: String.raw`L(r_1\cdot r_2)=L(r_1)\,L(r_2)`, text: 'Strings from r1 followed by strings from r2.' },
+    { term: 'Star closure', latex: String.raw`L(r_1^*)=(L(r_1))^*`, text: 'Zero or more repetitions.' },
+    { term: 'State elimination rule', text: '(incoming transition) · (self-loop on q)* · (outgoing transition), applied along every path through the removed state q.' },
+  ],
+  flags: ['The notes write the empty string as λ, not ε; TOC LAB follows the notes.'],
+};
