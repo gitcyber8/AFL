@@ -11,20 +11,16 @@ const NAV = [
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-1.5 text-sm transition-colors ${
+  `rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all ${
     isActive
-      ? 'bg-ink-700 text-white'
-      : 'text-mist-300 hover:text-white'
+      ? 'bg-gradient-to-r from-volt-500/25 to-iris-500/25 text-white border border-iris-400/40 shadow-[0_0_12px_rgba(139,108,255,0.25)]'
+      : 'text-mist-300 hover:bg-ink-800/80 hover:text-white'
   }`;
 
-function sidebarBase(
-  pathname: string
-): 'learn' | 'simulator' | 'practice' | null {
+function sidebarBase(pathname: string): 'learn' | 'simulator' | 'practice' | null {
   const area = pathname.split('/')[1];
-
   if (area === 'learn' || area === 'practice') return area;
   if (area === 'simulator' || area === 'simulators') return 'simulator';
-
   return null;
 }
 
@@ -34,39 +30,35 @@ export function AppShell() {
 
   const base = sidebarBase(pathname);
 
-  // Close mobile menu when route changes
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
 
-  // Scroll to top when route changes
   useEffect(() => {
-    window.scrollTo({
-      top: 0,
-      left: 0,
-      behavior: 'instant',
-    });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]);
 
   const sidebar = base && (
-    <nav aria-label="Topics" className="flex flex-col gap-0.5">
-      <p className="px-3 pb-2 text-xs text-mist-400">
-        Topics
+    <nav aria-label="Topics" className="panel flex flex-col gap-1 p-2.5">
+      <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-mist-400">
+        Syllabus Topics
       </p>
-
-      {topics.map((t) => (
+      {topics.map((t, idx) => (
         <NavLink
           key={t.id}
           to={`/${base}/${t.id}`}
           className={({ isActive }) =>
-            `rounded-md px-3 py-2 text-sm leading-snug transition-colors ${
+            `flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium leading-snug transition-all ${
               isActive
-                ? 'bg-iris-500/20 text-white'
-                : 'text-mist-300 hover:bg-ink-800 hover:text-white'
+                ? 'border border-iris-400/50 bg-gradient-to-r from-iris-500/25 to-volt-500/15 text-white shadow-sm'
+                : 'text-mist-300 hover:bg-ink-800/80 hover:text-white'
             }`
           }
         >
-          {t.name}
+          <span className="font-mono text-[10px] text-mist-400">
+            {String(idx + 1).padStart(2, '0')}
+          </span>
+          <span className="truncate">{t.name}</span>
         </NavLink>
       ))}
     </nav>
@@ -81,20 +73,25 @@ export function AppShell() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-ink-600/60 bg-ink-950/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4">
+      <header className="sticky top-0 z-30 border-b border-ink-600/60 bg-ink-950/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4">
           <Link
             to="/"
-            className="flex items-center gap-2 font-display text-lg font-bold tracking-tight"
+            className="group flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-white"
           >
-            <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
-              <circle cx="16" cy="16" r="12" fill="none" stroke="#4d8dff" strokeWidth="2.5" />
-              <circle cx="16" cy="16" r="6.5" fill="none" stroke="#8b6cff" strokeWidth="2.5" />
-            </svg>
-            TOC LAB
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-iris-400/50 bg-gradient-to-br from-volt-500/30 to-iris-500/30 shadow-[0_0_16px_rgba(139,108,255,0.35)] transition-transform group-hover:scale-105">
+              <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+                <circle cx="16" cy="16" r="12" fill="none" stroke="#4d8dff" strokeWidth="2.8" />
+                <circle cx="16" cy="16" r="6" fill="none" stroke="#a58bff" strokeWidth="2.8" />
+              </svg>
+            </span>
+            <span>Regex-Explore the infinite</span>
+            <span className="hidden rounded-md border border-volt-400/40 bg-volt-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-volt-400 sm:inline">
+              3D LAB
+            </span>
           </Link>
 
-          <nav aria-label="Primary" className="ml-2 hidden items-center gap-1 md:flex">
+          <nav aria-label="Primary" className="ml-4 hidden items-center gap-1.5 md:flex">
             {NAV.map((n) => (
               <NavLink key={n.to} to={n.to} className={linkClass}>
                 {n.label}
@@ -102,15 +99,23 @@ export function AppShell() {
             ))}
           </nav>
 
-          <button
-            type="button"
-            className="btn-ghost ml-auto !px-3 !py-1.5 md:hidden"
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            onClick={() => setOpen((o) => !o)}
-          >
-            {open ? 'Close menu' : 'Menu'}
-          </button>
+          <div className="ml-auto flex items-center gap-2">
+            <Link
+              to="/simulator/dfa"
+              className="hidden rounded-lg border border-iris-400/40 bg-iris-500/15 px-3 py-1.5 text-xs font-medium text-mist-100 transition-all hover:border-iris-400 hover:bg-iris-500/25 sm:inline-flex"
+            >
+              ⚡ Quick Launch Simulator
+            </Link>
+            <button
+              type="button"
+              className="btn-ghost !px-3 !py-1.5 md:hidden"
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              onClick={() => setOpen((o) => !o)}
+            >
+              {open ? 'Close' : 'Menu'}
+            </button>
+          </div>
         </div>
 
         {open && (
@@ -118,7 +123,7 @@ export function AppShell() {
             id="mobile-menu"
             className="max-h-[75vh] overflow-y-auto border-t border-ink-600/60 px-4 py-3 md:hidden"
           >
-            <nav aria-label="Primary mobile" className="mb-3 flex flex-wrap gap-1">
+            <nav aria-label="Primary mobile" className="mb-3 flex flex-wrap gap-1.5">
               {NAV.map((n) => (
                 <NavLink key={n.to} to={n.to} className={linkClass}>
                   {n.label}
@@ -130,7 +135,7 @@ export function AppShell() {
         )}
       </header>
 
-      <div className="mx-auto flex max-w-7xl gap-8 px-4 py-6">
+      <div className="mx-auto flex max-w-7xl gap-7 px-4 py-6">
         {sidebar && (
           <aside className="sticky top-20 hidden h-[calc(100vh-6rem)] w-60 shrink-0 overflow-y-auto lg:block">
             {sidebar}
